@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="axrorback">
+<title>axrorback | Darvoza</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --bg: #f5f7f9; --card: #fff; --head: #eef1f4; --border: #d0d7de;
+    --text: #24292f; --muted: #59636e;
+    --green: #1a7f37; --red: #cf222e; --amber: #9a6700; --blue: #0969da;
+    --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); font: 15px/1.5 var(--mono); }
+  main { max-width: 720px; margin: 0 auto; padding: 16px 12px 32px; }
+  .window { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .bar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: var(--head); border-bottom: 1px solid var(--border); }
+  .dots { display: flex; gap: 6px; }
+  .dots i { width: 10px; height: 10px; border-radius: 50%; background: #ff5f56; }
+  .dots i:nth-child(2) { background: #ffbd2e; }
+  .dots i:nth-child(3) { background: #27c93f; }
+  h1 { margin: 0; font-size: 14px; font-weight: 700; }
+  .body { padding: 16px; }
+  h2 { margin: 24px 0 8px; font-size: 13px; color: var(--muted); font-weight: 600; }
+
+  .alert { margin: 0 0 16px; padding: 10px 12px; border: 1px solid; border-radius: 8px; color: var(--red); background: #ffebe9; font-size: 14px; }
+  [hidden] { display: none !important; }
+
+  .gate { display: grid; grid-template-columns: 128px 1fr; gap: 18px; align-items: center; }
+  .gate svg { width: 100%; display: block; }
+  #panel { transition: transform .6s ease; }
+  .moving #arrow { animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+  @media (prefers-reduced-motion: reduce) { #panel { transition: none; } .moving #arrow { animation: none; } }
+  .led { fill: #afb8c1; }
+  .led.on { fill: var(--red); }
+  .led.clear { fill: var(--green); }
+  #gate-text { font-size: 24px; font-weight: 700; line-height: 1.25; }
+  #gate-note { color: var(--muted); font-size: 13px; margin-top: 4px; }
+
+  .controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 18px; }
+  button { font: inherit; font-weight: 700; min-height: 60px; padding: 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; }
+  button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .open { background: var(--green); border-color: var(--green); color: #fff; }
+  .close { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .stop { background: var(--red); border-color: var(--red); color: #fff; }
+  .busy { animation: blink 1s infinite; }
+  #result { min-height: 22px; margin: 10px 0 0; font-size: 13px; }
+
+  .row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; padding: 9px 0; border-top: 1px solid var(--border); font-size: 14px; }
+  .row small { color: var(--muted); font-size: 12px; }
+  .row b { font-weight: 700; text-align: right; }
+  .lock { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; padding: 10px 12px; border: 1px solid #d4a72c; border-radius: 8px; background: #fff8c5; font-size: 13px; }
+  .lock span { flex: 1 1 220px; }
+  .lock button { min-height: 44px; padding: 4px 14px; font-size: 13px; }
+  .good { color: var(--green); } .bad { color: var(--red); } .warn { color: var(--amber); } .dim { color: var(--muted); }
+  footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 18px; }
+  footer a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <div class="window">
+    <div class="bar">
+      <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <h1>Darvoza <span id="device"></span></h1>
+    </div>
+    <div class="body">
+      <p id="alert" class="alert" role="alert" hidden></p>
+
+      <div class="gate" id="gate">
+        <svg viewBox="0 0 128 128" aria-hidden="true">
+          <defs><clipPath id="hole"><rect x="22" y="14" width="84" height="104"/></clipPath></defs>
+          <rect x="22" y="14" width="84" height="104" fill="#eef1f4"/>
+          <g clip-path="url(#hole)"><g id="panel">
+            <rect x="22" y="14" width="84" height="104" fill="#8c959f"/>
+            <path d="M22 31h84M22 48h84M22 65h84M22 82h84M22 99h84" stroke="#6e7781" stroke-width="2"/>
+          </g></g>
+          <path d="M18 122V10h92v112" fill="none" stroke="#24292f" stroke-width="7"/>
+          <path id="arrow" d="" fill="#fff" stroke="#24292f" stroke-width="2"/>
+          <circle id="led-1" class="led" cx="120" cy="16" r="5"/>
+          <circle id="led-2" class="led" cx="120" cy="116" r="5"/>
+        </svg>
+        <div aria-live="polite">
+          <div id="gate-text">Ulanmoqda</div>
+          <div id="gate-note"></div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="open" data-action="open" disabled>Ochish</button>
+        <button class="stop" data-action="stop" disabled>STOP</button>
+        <button class="close" data-action="close" disabled>Yopish</button>
+      </div>
+      <p id="result" role="status"></p>
+      <div class="lock" data-lock="1" hidden><span>Ochish qulflangan. Darvoza yuqori datchikdan ketgan, qulfni yechsa bo'ladi.</span><button data-action="reset" data-channel="1">Qulfni yechish</button></div>
+      <div class="lock" data-lock="2" hidden><span>Yopish qulflangan. Darvoza pastki datchikdan ketgan, qulfni yechsa bo'ladi.</span><button data-action="reset" data-channel="2">Qulfni yechish</button></div>
+
+      <h2>Datchiklar</h2>
+      <div class="row"><span>Yuqori datchik <small id="s-gpio-1"></small></span><b id="s-1">-</b></div>
+      <div class="row"><span>Pastki datchik <small id="s-gpio-2"></small></span><b id="s-2">-</b></div>
+
+      <h2>Relelar</h2>
+      <div class="row"><span>Ochish relesi <small id="r-gpio-1"></small></span><b id="r-1">-</b></div>
+      <div class="row"><span>Yopish relesi <small id="r-gpio-2"></small></span><b id="r-2">-</b></div>
+
+      <h2>Server va qurilma</h2>
+      <div class="row"><span>WebSocket</span><b id="ws">-</b></div>
+      <div class="row"><span>MQTT broker <small id="broker"></small></span><b id="mqtt">-</b></div>
+      <div class="row"><span>Qurilma</span><b id="dev">-</b></div>
+      <div class="row"><span>Oxirgi o'zgarish</span><b id="seen">-</b></div>
+      <div class="row"><span>Server ishlayapti</span><b id="uptime">-</b></div>
+      <div class="row"><span>Ochiq sahifalar</span><b id="clients">-</b></div>
+    </div>
+  </div>
+  <footer><a href="https://github.com/axrorback">axrorback</a> | Agro-Pulse</footer>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const GATE = {
+    opening: ["Ochilmoqda", "Yuqori datchikkacha ko'tariladi", 52],
+    closing: ["Yopilmoqda", "Pastki datchikkacha tushadi", 52],
+    open:    ["Ochiq", "Yuqori datchik ishlagan", 92],
+    closed:  ["Yopiq", "Pastki datchik ishlagan", 0],
+    stopped: ["Oraliqda to'xtagan", "Ikkala datchik ham bo'sh", 52],
+    fault:   ["Nosozlik", "Datchik yoki relelar bir vaqtda ishlagan, joyida tekshiring", 52],
+    unknown: ["Holat noma'lum", "Qurilmadan ma'lumot yo'q", 52],
+  };
+  const DONE = { open: "Ochish boshlandi", close: "Yopish boshlandi", stop: "To'xtatildi", reset: "Qulf yechildi" };
+  const SILENCE_MS = 12000; // server har 5 soniyada holat yuboradi
+
+  let ws = null, state = null, lastMessage = 0, nextId = 1, latest = null;
+
+  function put(id, text, cls) {
+    $(id).textContent = text;
+    if (cls !== undefined) $(id).className = cls;
+  }
+
+  function showResult(text, cls) { put("result", text, cls || ""); }
+
+  const online = () => ws && ws.readyState === WebSocket.OPEN;
+
+  function duration(sec) {
+    const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60);
+    if (d) return `${d} kun ${h} soat`;
+    if (h) return `${h} soat ${m} daqiqa`;
+    if (m) return `${m} daqiqa`;
+    return `${sec} soniya`;
+  }
+
+  function render() {
+    const live = online() && state;
+    const mqtt = live && state.mqtt_connected;
+    const device = mqtt ? state.device_status : "unknown";
+    const known = mqtt && device === "online";
+    const pos = live ? state.gate : "unknown";
+    const [title, note, shift] = GATE[pos] || GATE.unknown;
+
+    put("gate-text", title, pos === "fault" ? "bad" : "");
+    put("gate-note", note);
+    $("panel").style.transform = `translateY(${-shift}px)`;
+    $("gate").classList.toggle("moving", pos === "opening" || pos === "closing");
+    $("arrow").setAttribute("d",
+      pos === "opening" ? "M64 78l16 20H48z" : pos === "closing" ? "M64 108l16-20H48z" : "");
+
+    put("ws", online() ? "ulangan" : "qayta ulanmoqda", online() ? "good" : "bad");
+    put("mqtt", !live ? "noma'lum" : mqtt ? "ulangan" : "uzilgan", !live ? "dim" : mqtt ? "good" : "bad");
+    put("dev", { online: "onlayn", offline: "oflayn" }[device] || "noma'lum",
+      { online: "good", offline: "bad" }[device] || "dim");
+
+    let alert = "";
+    if (!online()) alert = "Server bilan aloqa yo'q. Qayta ulanmoqda.";
+    else if (live && !mqtt) alert = "Server MQTT brokerga ulanmagan. Buyruqlar ishlamaydi.";
+    else if (device === "offline") alert = "Qurilma oflayn. Darvozani boshqarib bo'lmaydi.";
+    $("alert").hidden = !alert;
+    if ($("alert").textContent !== alert) $("alert").textContent = alert;
+
+    for (const ch of ["1", "2"]) {
+      const s = known ? state.sensors[ch] : null, r = known ? state.relays[ch] : null;
+      const trig = s && s.status === "TRIGGERED", clear = s && s.status === "CLEAR";
+      put("s-" + ch, trig ? "ishlagan" : clear ? "bo'sh" : "noma'lum", trig ? "bad" : clear ? "good" : "dim");
+      $("led-" + ch).setAttribute("class", "led" + (trig ? " on" : clear ? " clear" : ""));
+      $("s-gpio-" + ch).textContent = s && s.gpio ? "GPIO " + s.gpio : "";
+      const on = r && r.state === "ON", off = r && r.state === "OFF";
+      put("r-" + ch, on ? "yoqilgan" : off ? (r.locked ? "o'chiq, qulflangan" : "o'chiq") : "noma'lum",
+        on ? "good" : off && r.locked ? "warn" : off ? "" : "dim");
+      $("r-gpio-" + ch).textContent = r && r.gpio ? "GPIO " + r.gpio : "";
+      document.querySelector(`[data-lock="${ch}"]`).hidden = !(r && r.locked && clear);
+
+      const ready = known && clear && r && !r.locked && r.state !== "UNKNOWN";
+      document.querySelector(`[data-action=${ch === "1" ? "open" : "close"}]`).disabled = !ready;
+    }
+    // STOP holat noma'lum bo'lsa ham bosiladi.
+    document.querySelector("[data-action=stop]").disabled = !mqtt;
+
+    if (!state) return;
+    put("device", state.device_id);
+    document.title = `${title} | Darvoza ${state.device_id}`;
+    put("broker", state.broker);
+    put("seen", state.device_seen_ms ? new Date(state.device_seen_ms).toLocaleTimeString("uz", { hour12: false }) : "hali yo'q");
+    put("uptime", live ? duration(state.uptime_sec) : "noma'lum", live ? "" : "dim");
+    put("clients", live ? String(state.clients) : "noma'lum", live ? "" : "dim");
+  }
+
+  function setBusy(action) {
+    document.querySelectorAll("[data-action]").forEach((b) =>
+      b.classList.toggle("busy", b.dataset.action === action));
+  }
+
+  function send(action, channel) {
+    if (!online()) return showResult("Server bilan aloqa yo'q", "bad");
+    latest = String(nextId++);
+    ws.send(JSON.stringify({ id: latest, action, channel }));
+    setBusy(action);
+    showResult("Yuborildi, tasdiq kutilmoqda", "dim");
+  }
+
+  function onAck(msg) {
+    if (msg.id !== latest) return;
+    latest = null;
+    setBusy(null);
+    showResult(msg.ok ? DONE[msg.action] : msg.error, msg.ok ? "good" : "bad");
+  }
+
+  function connect() {
+    const sock = new WebSocket(`${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}/ws`);
+    let dropped = false;
+    const drop = () => {
+      if (dropped) return;
+      dropped = true;
+      ws = null;
+      if (latest) showResult("Aloqa uzildi, buyruq natijasi noma'lum", "bad");
+      latest = null;
+      setBusy(null);
+      render();
+      setTimeout(connect, 2000);
+    };
+    sock.drop = drop;
+    ws = sock;
+    lastMessage = Date.now();
+    sock.onopen = render;
+    sock.onclose = drop;
+    sock.onmessage = (ev) => {
+      if (dropped) return;
+      lastMessage = Date.now();
+      const msg = JSON.parse(ev.data);
+      if (msg.type === "state") { state = msg; render(); }
+      else if (msg.type === "ack") onAck(msg);
+    };
+  }
+
+  // Tarmoq jimgina uzilsa brauzer buni sezmaydi, shuning uchun jimlikni o'zimiz kuzatamiz.
+  setInterval(() => {
+    if (ws && Date.now() - lastMessage > SILENCE_MS) { const s = ws; s.drop(); s.close(); }
+  }, 1000);
+
+  document.addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-action]");
+    if (b) send(b.dataset.action, b.dataset.channel);
+  });
+
+  render();
+  connect();
+</script>
+</body>
+</html>
